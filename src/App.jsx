@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
+import {
+	completedTasksCleared,
+	selectActiveTasks,
+	selectAllTasks,
+	selectCompletedTasks,
+	taskAdded,
+	taskDeleted,
+	taskStatusToggled,
+} from './features/tasks/tasksSlice'
 
-function Stats({ tasks }) {
-	const totalTasks = tasks.length
-	const completedTasks = tasks.filter((task) => task.completed).length
-	const activeTasks = totalTasks - completedTasks
+function Stats() {
+	const totalTasks = useSelector(selectAllTasks).length
+	const activeTasks = useSelector(selectActiveTasks).length
+	const completedTasks = useSelector(selectCompletedTasks).length
 
 	return (
 		<div className="stats">
@@ -23,7 +33,21 @@ function Stats({ tasks }) {
 	)
 }
 
-function TaskForm({ taskText, setTaskText, addTask }) {
+function TaskForm() {
+	const dispatch = useDispatch()
+	const [taskText, setTaskText] = useState('')
+
+	const addTask = (event) => {
+		event.preventDefault()
+
+		if (!taskText.trim()) {
+			return
+		}
+
+		dispatch(taskAdded(taskText.trim()))
+		setTaskText('')
+	}
+
 	return (
 		<form className="task-form" onSubmit={addTask}>
 			<input
@@ -37,7 +61,9 @@ function TaskForm({ taskText, setTaskText, addTask }) {
 	)
 }
 
-function SearchPanel({ searchText, setSearchText, clearCompletedTasks }) {
+function SearchPanel({ searchText, setSearchText }) {
+	const dispatch = useDispatch()
+
 	return (
 		<div className="search-panel">
 			<input
@@ -46,14 +72,16 @@ function SearchPanel({ searchText, setSearchText, clearCompletedTasks }) {
 				value={searchText}
 				onChange={(event) => setSearchText(event.target.value)}
 			/>
-			<button type="button" onClick={clearCompletedTasks}>
+			<button type="button" onClick={() => dispatch(completedTasksCleared())}>
 				Очистить выполненные
 			</button>
 		</div>
 	)
 }
 
-function TaskItem({ task, toggleTaskStatus }) {
+function TaskItem({ task }) {
+	const dispatch = useDispatch()
+
 	return (
 		<div className={`task-card ${task.completed ? 'completed' : ''}`}>
 			<div>
@@ -61,77 +89,48 @@ function TaskItem({ task, toggleTaskStatus }) {
 				<p>Дата создания: {task.createdAt}</p>
 				<p>Статус: {task.completed ? '✓ выполнено' : '⭕ не выполнено'}</p>
 			</div>
-			<button type="button" onClick={() => toggleTaskStatus(task.id)}>
-				{task.completed ? 'Сделать активной' : 'Выполнено'}
-			</button>
+			<div className="task-actions">
+				<button
+					type="button"
+					onClick={() => dispatch(taskStatusToggled(task.id))}
+				>
+					{task.completed ? 'Сделать активной' : 'Выполнено'}
+				</button>
+				<button type="button" onClick={() => dispatch(taskDeleted(task.id))}>
+					Удалить
+				</button>
+			</div>
 		</div>
 	)
 }
 
-function TaskList({ tasks, toggleTaskStatus }) {
-	if (tasks.length === 0) {
+function TaskList({ searchText }) {
+	const tasks = useSelector(selectAllTasks)
+
+	const filteredTasks = tasks.filter((task) =>
+		task.text.toLowerCase().includes(searchText.toLowerCase())
+	)
+
+	if (filteredTasks.length === 0) {
 		return <p className="empty">Задачи не найдены</p>
 	}
 
 	return (
 		<div className="task-list">
-			{tasks.map((task) => (
-				<TaskItem
-					key={task.id}
-					task={task}
-					toggleTaskStatus={toggleTaskStatus}
-				/>
+			{filteredTasks.map((task) => (
+				<TaskItem key={task.id} task={task} />
 			))}
 		</div>
 	)
 }
 
 function App() {
-	const [tasks, setTasks] = useState(() => {
-		const savedTasks = localStorage.getItem('studyTasks')
-		return savedTasks ? JSON.parse(savedTasks) : []
-	})
-
-	const [taskText, setTaskText] = useState('')
 	const [searchText, setSearchText] = useState('')
+	const tasks = useSelector(selectAllTasks)
 
 	useEffect(() => {
 		localStorage.setItem('studyTasks', JSON.stringify(tasks))
 	}, [tasks])
-
-	const addTask = (event) => {
-		event.preventDefault()
-
-		if (!taskText.trim()) {
-			return
-		}
-
-		const newTask = {
-			id: Date.now(),
-			text: taskText.trim(),
-			completed: false,
-			createdAt: new Date().toLocaleDateString('ru-RU'),
-		}
-
-		setTasks([newTask, ...tasks])
-		setTaskText('')
-	}
-
-	const toggleTaskStatus = (taskId) => {
-		setTasks(
-			tasks.map((task) =>
-				task.id === taskId ? { ...task, completed: !task.completed } : task
-			)
-		)
-	}
-
-	const clearCompletedTasks = () => {
-		setTasks(tasks.filter((task) => !task.completed))
-	}
-
-	const filteredTasks = tasks.filter((task) =>
-		task.text.toLowerCase().includes(searchText.toLowerCase())
-	)
 
 	return (
 		<div className="app">
@@ -141,21 +140,10 @@ function App() {
 					<p>Приложение для планирования и контроля учебных дел</p>
 				</header>
 
-				<Stats tasks={tasks} />
-
-				<TaskForm
-					taskText={taskText}
-					setTaskText={setTaskText}
-					addTask={addTask}
-				/>
-
-				<SearchPanel
-					searchText={searchText}
-					setSearchText={setSearchText}
-					clearCompletedTasks={clearCompletedTasks}
-				/>
-
-				<TaskList tasks={filteredTasks} toggleTaskStatus={toggleTaskStatus} />
+				<Stats />
+				<TaskForm />
+				<SearchPanel searchText={searchText} setSearchText={setSearchText} />
+				<TaskList searchText={searchText} />
 			</div>
 		</div>
 	)

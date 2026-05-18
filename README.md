@@ -1,16 +1,25 @@
-# React + Vite
+Изменение архитектуры после внедрения Redux:
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+До внедрения Redux задачи хранились в локальном состоянии компонента `App` через `useState`.
 
-Currently, two official plugins are available:
+После внедрения Redux состояние задач вынесено в глобальное хранилище. Для этого был создан Redux store и слайс `tasksSlice`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Компоненты больше не изменяют массив задач напрямую. Они получают данные через `useSelector`, а изменения выполняют через `dispatch` и action creators.
 
-## React Compiler
+Локальным состоянием осталось только значение поля поиска, так как оно используется только внутри интерфейса.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Expanding the ESLint configuration
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Редьюсеры:
+
+taskAdded - добавление новой задачи
+taskStatusToggled - переключение статуса задачи
+taskDeleted - удаление одной задачи
+completedTasksCleared - удаление всех выполненных задач.
+Селекторы
+
+Cелекторы:
+
+selectAllTasks - получение всех задач
+selectActiveTasks - получение активных задач
+selectCompletedTasks - получение выполненных задач.
